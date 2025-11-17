@@ -1,0 +1,5 @@
+{
+  "name": "Spiritual Development Quiz",
+  "description": "An interactive quiz to test knowledge on the human spirit's development based on provided theological lessons. Users can take the quiz, review their answers, and email the results.",
+  "requestFramePermissions": []
+}
