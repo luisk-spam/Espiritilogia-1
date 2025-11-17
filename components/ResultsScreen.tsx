@@ -1,6 +1,6 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { quizData } from '../constants';
-import { CheckCircle, XCircle, RefreshCw, Send, Share } from './Icons';
+import { CheckCircle, XCircle, RefreshCw, Send, Share, Copy } from './Icons';
 
 interface ResultsScreenProps {
   userAnswers: (string | null)[];
@@ -9,6 +9,8 @@ interface ResultsScreenProps {
 }
 
 const ResultsScreen: React.FC<ResultsScreenProps> = ({ userAnswers, userName, onRestart }) => {
+  const [isCopied, setIsCopied] = useState(false);
+
   const { score, correctAnswers, totalQuestions } = useMemo(() => {
     let correct = 0;
     userAnswers.forEach((answer, index) => {
@@ -36,9 +38,6 @@ const ResultsScreen: React.FC<ResultsScreenProps> = ({ userAnswers, userName, on
       text: shareText,
     };
     
-    // The development environment might have an invalid URL (e.g., 'about:srcdoc').
-    // The Web Share API requires a valid URL. We only add the URL to the
-    // share payload if it's a valid http/https URL to prevent errors.
     if (window.location.href.startsWith('http')) {
       shareData.url = window.location.href;
     }
@@ -62,8 +61,7 @@ const ResultsScreen: React.FC<ResultsScreenProps> = ({ userAnswers, userName, on
     return question.options[optionIndex] || 'Respuesta inválida';
   };
 
-  const mailtoLink = useMemo(() => {
-    const subject = `Resultados del Quiz de Espiritología para ${userName}`;
+  const emailBody = useMemo(() => {
     let body = `Resultados para: ${userName}\n`;
     body += `Puntuación: ${correctAnswers} de ${totalQuestions} (${score.toFixed(2)}%)\n\n`;
     body += '--- Respuestas ---\n\n';
@@ -80,9 +78,21 @@ const ResultsScreen: React.FC<ResultsScreenProps> = ({ userAnswers, userName, on
       }
       body += '\n';
     });
-
-    return `mailto:luisk.spam@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    return body;
   }, [userName, userAnswers, score, correctAnswers, totalQuestions]);
+
+  const mailtoLink = `mailto:luisk.spam@gmail.com?subject=${encodeURIComponent(`Resultados del Quiz de Espiritología para ${userName}`)}&body=${encodeURIComponent(emailBody)}`;
+
+  const handleCopyResults = async () => {
+    try {
+      await navigator.clipboard.writeText(emailBody);
+      setIsCopied(true);
+      setTimeout(() => setIsCopied(false), 3000); // Reset after 3 seconds
+    } catch (err) {
+      console.error('Error al copiar:', err);
+      alert('No se pudieron copiar los resultados. Por favor, cópialos manualmente.');
+    }
+  };
 
   return (
     <div className="flex flex-col items-center">
@@ -125,7 +135,7 @@ const ResultsScreen: React.FC<ResultsScreenProps> = ({ userAnswers, userName, on
         })}
       </div>
 
-      <div className="flex flex-col sm:flex-row space-y-4 sm:space-y-0 sm:space-x-4 w-full justify-center">
+      <div className="flex flex-wrap items-center justify-center gap-4 w-full">
         <button
           onClick={onRestart}
           className="flex items-center justify-center w-full sm:w-auto px-6 py-3 bg-gray-600 text-white font-bold rounded-lg hover:bg-gray-500 transition-colors duration-300"
@@ -147,8 +157,21 @@ const ResultsScreen: React.FC<ResultsScreenProps> = ({ userAnswers, userName, on
           className="flex items-center justify-center w-full sm:w-auto px-6 py-3 bg-primary text-white font-bold rounded-lg hover:bg-indigo-500 transition-colors duration-300"
         >
           <Send className="mr-2" />
-          Enviar Resultados por Correo
+          Enviar por Correo
         </a>
+      </div>
+      <div className="mt-4 text-center w-full max-w-lg">
+          <p className="text-xs text-text-secondary">
+              Si el botón "Enviar por Correo" no funciona, copia los resultados y pégalos en tu email.
+          </p>
+          <button
+            onClick={handleCopyResults}
+            className="mt-2 flex items-center justify-center w-full sm:w-auto px-4 py-2 bg-gray-700 text-white font-semibold rounded-lg hover:bg-gray-600 transition-colors duration-300 disabled:opacity-50"
+            disabled={isCopied}
+          >
+            {isCopied ? <CheckCircle className="mr-2 text-green-400" /> : <Copy className="mr-2" />}
+            {isCopied ? '¡Copiado!' : 'Copiar Resultados'}
+          </button>
       </div>
     </div>
   );
